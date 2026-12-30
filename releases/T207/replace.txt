@@ -1,0 +1,22 @@
+        reasons=[str(r.get('reason') or '') for r in rr]+[str((result.get(k) or {}).get('reason','')) for k in ('t189','t192a')]
+        if any(BLOCK207.search(w) for w in reasons):
+            return unavailable('An integrity or identity check needs attention.')
+        if not any(gap207(row) for row in rr):
+            return unavailable('No compatible result for the selected market.')
+        try:
+            doc=loader(f,routes)
+        except (TimeoutError,ConnectionError):
+            doc=None
+        except Exception:return unavailable('Recent results could not be verified for this exact fixture.')
+        try:
+            estimate=form_snapshot(f,doc,clock()) if doc is not None else None
+        except Exception:return unavailable('Recent results could not be verified for this exact fixture.')
+        if estimate:
+            estimate['lines207']=lines207(f,rr,doc,clock())
+            return publish(estimate)
+        if loader is team_data and f.get('provider')=='espn' and not any(BLOCK207.search(str(w)) for w in (doc or {}).get('errors',[]) or []):
+            try:
+                extra=board207(f,clock())
+                if extra:return publish(extra)
+            except Exception:pass
+        return unavailable('No matching recent completed games were available.')

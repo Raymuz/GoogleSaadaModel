@@ -1,0 +1,127 @@
+# T207. Classify history gaps by source. Never treat timeouts, bad model data,
+# identity conflicts or unlabelled class output as permission for inference.
+MORE207=('HISTORY_OUTSIDE_RECOVERY_WINDOW','INSUFFICIENT_PROVIDER_TEAM_HISTORY',
+         'T189_NEED_FIVE_RECENT_COMPLETED_MATCHES','T189_INSUFFICIENT_PROVIDER_TEAM_HISTORY',
+         'T189_T191_NO_EXTRA_VERIFIED_TEAM_RESULTS','T189_NO_COMPLETED_PROVIDER_RESULTS',
+         'T192A_INSUFFICIENT_VERIFIED_400_DAY_HISTORY','T192A_SPARSE_CERTIFICATE_UNAVAILABLE',
+         'T172_INSUFFICIENT','T170_INSUFFICIENT','VERIFIED HISTORICAL TEAM RESULTS MISSING',
+         'INSUFFICIENT_TEAM_HISTORY','INSUFFICIENT_HISTORY','NO_TEAM_HISTORY','MISSING_TEAM_HISTORY',
+         'NO_HISTORICAL_TEAM','UNKNOWN_TEAM','COLD_START','UNFAMILIAR_TEAM','NEW_TEAM',
+         'UNSEEN_TEAM','INSUFFICIENT_VERIFIED','HISTORY_CONTINUITY','LEAGUE_HISTORY_CONTINUITY')
+BLOCK207=re.compile(r'CONFLICT|CORRUPT|TAMPER|INVALID|DIGEST|HASH|MISMATCH|WRONG_|REGISTRY|DISABLED|NOT_APPROVED|ARTIFACT|UNVERIFIED_LABEL|FUTURE_RESULT|AMBIGU|DUPLICATE|CROSS_LEAGUE|NOT_UPCOMING|STARTED|TIMEOUT|SCORE_ERROR|NONFINAL|UNTRUSTED',re.I)
+def gap207(r):
+    why=str(r.get('reason') or '').strip().upper()
+    if (r.get('status') not in ('HOLD','UNAVAILABLE') or r.get('outcome') is not None or
+        r.get('prob_primary') is not None or r.get('probabilities') or BLOCK207.search(why)):return False
+    return why.startswith(HISTORY+MORE207)
+def extra207(f,r):
+    if (not gap207(r) or r.get('fixture_key',f['fixture_key'])!=f['fixture_key'] or
+        str(r.get('model_id') or '').startswith(('v9_original/','worldwide/')) or
+        str(r.get('market') or '').startswith(('v9_original/','worldwide/'))):return False
+    return scheduled(f,dt.datetime.now(UTC))
+
+def board207(f,now):
+    # A complete, previously verified league window, or a bounded same-league
+    # scoreboard when neither side has usable form. No other league substitution.
+    import gs_t189_runtime as rt
+    import gs_t196_coverage as coverage
+    sp,lg=f['sport'],f['league_code']
+    if f['provider']!='espn' or not scheduled(f,now):return None
+    rt.exact_fixture(f,now)
+    end=now.date()
+    with rt.LOCK:
+        hit=rt._SOURCE_CACHE.get((sp,lg,end))
+        if hit and 0<=time.monotonic()-hit[0]<900:
+            _,frame,ev=hit
+            if (ev.get('provider')!='ESPN' or ev.get('provider_league')!=lg or
+                ev.get('completed_rows')!=len(frame) or instant(ev['cutoff_utc'])!=dt.datetime.combine(end,dt.time.min,UTC)):
+                raise ValueError('CACHE_MISMATCH')
+            start=dt.date.fromisoformat(ev['start'])
+            if not 0<(end-start).days<=400:raise ValueError('CACHE_DATE')
+            frame=frame.copy()
+        else:frame=None
+    if frame is None:
+        start=end-dt.timedelta(days=30)
+        frame=coverage.segment(f,start,end)
+    return board_view207(f,frame,start,end)
+def board_view207(f,frame,start,end):
+    sp,lg=f['sport'],f['league_code']
+    h,a=str(f['home_provider_id']),str(f['away_provider_id'])
+    scores={h:[],a:[]};seen=set();count=[0,0,0]
+    for r in frame.itertuples(index=False):
+        t=instant(r.date)
+        i,j=str(r.home_team),str(r.away_team)
+        x,y=r.home_score,r.away_score
+        if (str(r.sport)!=sp or str(r.league)!=lg or not start<=t.date()<end or i==j or
+            not i.isdigit() or not j.isdigit() or (t,i,j) in seen or
+            any(not math.isfinite(v) or not 0<=v<={'soccer':30,'nfl':100}.get(sp,220) or int(v)!=v for v in (x,y))
+            or (sp in SPORTS[2:] and x==y)):raise ValueError('BAD_FINAL')
+        seen.add((t,i,j))
+        sign=int(x>y)-int(y>x)
+        count[1-sign]+=1
+        for k,w in ((i,sign),(j,-sign)):
+            if k in scores:scores[k].append((t,w))
+    recent={k:[w for t,w in sorted(items,reverse=True)[:5]] for k,items in scores.items()}
+    if recent[h] or recent[a]:
+        def avg(v):return Fraction(sum(v),len(v)) if v else 0
+        delta=avg(recent[h])-avg(recent[a])
+        side='home' if delta>0 else 'away' if delta<0 else None
+        one=not (recent[h] and recent[a])
+        summary=(('One-team estimate leans toward ' if one else 'Form leans toward ')+f[side+'_team']) if side else 'No clear advantage from recent form'
+        def form(s,k):
+            v=recent[k]
+            return f[s+'_team']+('  %dW / %dD / %dL'%(v.count(1),v.count(0),v.count(-1)) if v else ' · No recent results')
+        record=form('home',h)+' · '+form('away',a)
+        return dict(state='LIMITED_HISTORY',summary=summary,record_text=record,lean=side,one_sided=one,
+                    method='scoreboard_form',note='Recent results only. This estimate is uncertain.',verified_model_output=False,recommendation_eligible=False)
+    if len(seen)>=10:
+        # A competition reference is never classified as a successful prediction.
+        return dict(state='DATA_UNAVAILABLE',context207='Across %d recent league games, home teams won %d, away teams won %d and %d ended level. No team-specific estimate is available.'%(len(seen),count[0],count[2],count[1]),summary='No recent team results.',verified_model_output=False,recommendation_eligible=False)
+    return None
+
+def lines207(f,rr,doc,now):
+    # The snapshot validates identity, score, chronology and duplicate events.
+    snap=form_snapshot(f,doc,now)
+    if not snap:return []
+    records=snap['records']
+    # Remove repeated meetings so a head-to-head does not get double weight.
+    games={}
+    for side in ('home','away'):
+        ids=records[side]['event_ids']
+        for m in doc['form'][side]['matches']:
+            e=str(m.get('event_id') or '')
+            if e not in ids:continue
+            if f['provider']=='espn':
+                if m.get('source') not in ('ESPN completed team schedule','SportsDataverse ESPN archived final') or m.get('league')!=f['league_code']:continue
+            elif m.get('source')!=f['provider']+' completed results':continue
+            if m.get('state','post')!='post' or m.get('status','completed')!='completed' or m.get('completed',True) is not True:continue
+            t=instant(m['kickoff_utc']);cut=instant(snap['cutoff_utc'])
+            if not cut-dt.timedelta(days=400)<=t<cut:continue
+            games[e]=(m['home_score'],m['away_score'])
+    n=len(games)
+    if n<3:return []
+    def label(r):
+        k=re.sub('[^a-z0-9]+',' ',str(r.get('market') or '').lower()).strip()
+        k=k.removeprefix('worldwide ')
+        if f['sport']=='soccer':
+            if k in ('btts','both teams to score','both teams score'):return 'Both teams to score'
+            if k in ('margin 2plus','margin 2','winning margin of 2 goals'):return 'Winning margin of 2+ goals'
+        m=re.fullmatch(r'(?:(?:total|total points|total goals) )?(?:o|over) (\d+) 5',k)
+        if m and int(m[1]) in {'soccer':(1,2,3),'nfl':(35,40,45,50),'nba':(195,205,215,225,235)}.get(f['sport'],(135,145,155,165)):
+            return 'O '+m[1]+'.5'
+    available={label(r) for r in rr if standard(r,f['fixture_key'])}
+    out={}
+    for r in rr:
+        name=label(r)
+        if not name or name in available or not gap207(r):continue
+        if name.startswith('Both'):hits=sum(min(x,y)>0 for x,y in games.values())
+        elif name.startswith('Winning'):hits=sum(abs(x-y)>=2 for x,y in games.values())
+        else:hits=sum(x+y>float(name[2:]) for x,y in games.values())
+        out[name]=dict(market=name,hits=hits,games=n,lean='Yes' if 2*hits>n else 'No' if 2*hits<n else 'Even split',one_side=snap['one_sided'])
+    return list(out.values())
+def details207(f,rr,routes,loader,clock):
+    if not any(gap207(r) for r in rr) or any(BLOCK207.search(str(r.get('reason') or '')) for r in rr if r.get('status') in ('HOLD','UNAVAILABLE')):return []
+    if any(r.get('fixture_key',f['fixture_key'])!=f['fixture_key'] for r in rr):return []
+    if not any(gap207(r) and re.search('btts|both teams to score|margin[_ ]2|winning margin of 2|over[_ ]',str(r.get('market')),re.I) for r in rr):return []
+    try:return lines207(f,rr,loader(f,routes),clock())
+    except Exception:return []

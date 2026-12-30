@@ -1,0 +1,36 @@
+{
+  "after_sha256": {
+    "gs_t165_predict_matches_router.py": "e1208b38a12d7a18f52660f2d01ba098d3fa7f2e1ab613d91b860149e7aee15e",
+    "gs_t189_runtime.py": "e894ed273498a8689ffb8a6ec4d604579e25d1bc68409a49d5f9e77428e6aaa8",
+    "gs_t192a_runtime.py": "862bb7ea03aead5665a50cfb15ec63ae4520f8d5d262527f18cb49ce93ce1ec3",
+    "gs_t205_policy.py": "6dfd17ce2030fa63bc064488ff4b7249c59ad2bdb4e44a20af05e791dc8e7d27",
+    "ui/gs_t165_predict_matches_ui.js": "0867be6faed0a6f177de670bdf24ce634dd5fa8d4a44ba975b093dbabfafb40f",
+    "ui/index.html": "549961715a4262525f34d12dada5abfd950aed76ac303a2e87347b249d765b28"
+  },
+  "application": "GoogleSaada V9",
+  "before_sha256": {
+    "gs_t165_predict_matches_router.py": "eeb9ffde05927fd6756d709bdab07b551735af01d933cf5f3ee0b7b2604cbdb5",
+    "gs_t189_runtime.py": "735695cbe2ac7312a5423f755675b1aeb9e502f55cac9e9753b8f4ea35b7702e",
+    "gs_t192a_runtime.py": "ffb58dd4657ae5c9602d850773653d809952eef9af4b56d08685c8c436c7ca87",
+    "gs_t205_policy.py": "aabf48b8be83ec5d8696f98c109b44caeb809e433e90e6d68f5192717675f5f2",
+    "ui/gs_t165_predict_matches_ui.js": "8427824f4710ef8d8fd74eb110cc9de1e96eaddcee23a2df6909948d4e4908f9",
+    "ui/index.html": "02faea2f67877705ac493282453211b6b6137185a872af9d30d9e7061db4676f"
+  },
+  "coverage": "Selected fixtures only. Availability varies by fixture and market.",
+  "coverage_review": true,
+  "form_only": 1,
+  "partial_or_held": 4,
+  "patch_sha256": {
+    "README.md": "353238abfe623bc801eed8371c1b7dcc354f1a37ac91d3d898e9f7e8e3b05146",
+    "gaps.txt": "2a740541a61e1c661702ddd5823a76ab745dba91c272a4b573bcb3bfc7f1696e",
+    "lines.js": "a15f6efbcfadfbbf49ceaff379c9464ca3b74c1ee5a298b55d172e5749dbf4b6",
+    "patch207.py": "023c873f5ffab72ed7267ec376c8a08e37e002ae61ac4999aaf0f80d5099af33",
+    "replace.txt": "b546774001ff05a7551b76e57ad6bb83da7483e07fbb605bf0c5169b8c714535",
+    "retry.js": "5866c99c20730325ff575ca7d5bebdf2b79c46783c43dbfe87deab924ff25f32"
+  },
+  "predictions_in_sample": 41,
+  "release": "v9-t207",
+  "sampled": 42,
+  "scope": "Match availability and single-match retry",
+  "space_revision": "12af8782dc0b54047e0304d5d6739f6dc0e8d397"
+}
