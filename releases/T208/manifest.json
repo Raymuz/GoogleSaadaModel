@@ -1,0 +1,25 @@
+{
+  "after_sha256": {
+    "gs_t165_predict_matches_router.py": "45e5cfdd72e3ef579ba57577e499b5f2d8812e17d9648438d21f188079eecd34",
+    "ui/gs_t165_predict_matches_ui.js": "096224a40fc31ee66172a2c94ed15f603fe401e3229b22c5db180c724d90b026",
+    "ui/index.html": "3ba02320f7292b3584747ac220a7a482803770ee5e59f3684a4667ca6fe65f5a"
+  },
+  "application": "GoogleSaada V9",
+  "before_sha256": {
+    "gs_t165_predict_matches_router.py": "e1208b38a12d7a18f52660f2d01ba098d3fa7f2e1ab613d91b860149e7aee15e",
+    "ui/gs_t165_predict_matches_ui.js": "0867be6faed0a6f177de670bdf24ce634dd5fa8d4a44ba975b093dbabfafb40f",
+    "ui/index.html": "549961715a4262525f34d12dada5abfd950aed76ac303a2e87347b249d765b28"
+  },
+  "coverage": "Named results in five initial samples. Two other WNBA games showed named winners in a follow-up check. Coverage varies by game and market.",
+  "parent_space_revision": "12af8782dc0b54047e0304d5d6739f6dc0e8d397",
+  "patch_sha256": {
+    "README.md": "3255fb80276597a8d337c9b414ff7fe8ba40d85c2904fa692f0f94b503b9b7fc",
+    "calendar208.py": "dfad46acc992f20f5e718792372fc2585fd54d2b946b45316e88d255d63eca14",
+    "patch208.py": "d222d53c61126eaaf54445b6376ad6e266d833decc528a2797e175ce92036d73",
+    "schedule.js": "cd803e9a9f4dbd4554c3c1d60d5f6088e7de5d056da1bb8782405365b4757c8e",
+    "winner.js": "9b30746c5abbf18a3540372813145052db52301339d1a6aaa41c39e332a34983"
+  },
+  "release": "v9-t208",
+  "scope": "Winner names, decimal totals and upcoming fixture search",
+  "space_revision": "158a0dc9ca49d2d2111b565db5aaa49c24052671"
+}
